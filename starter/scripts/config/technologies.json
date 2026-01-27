@@ -1,9 +1,9 @@
 {
   "technologies": [
-    { "key": "fastapi",  "templateFolder": "fastapi" },
-    { "key": "django",   "templateFolder": "django" },
-    { "key": "tkinter",  "templateFolder": "tkinter" },
-    { "key": "streamlit","templateFolder": "streamlit" },
-    { "key": "qt",       "templateFolder": "qt" }
+    { "key": "fastapi",   "templateFolder": "fastapi",   "deps": ["fastapi", "uvicorn[standard]"] },
+    { "key": "django",    "templateFolder": "django",    "deps": ["django"] },
+    { "key": "tkinter",   "templateFolder": "tkinter",   "deps": [] },
+    { "key": "streamlit", "templateFolder": "streamlit", "deps": ["streamlit"] },
+    { "key": "qt",        "templateFolder": "qt",        "deps": ["PyQt6"] }
   ]
 }

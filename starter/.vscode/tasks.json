@@ -18,7 +18,13 @@
         "-UseTemplate",
         "${input:useTemplate}",
         "-Tech",
-        "${input:tech}"
+        "${input:tech}",
+        "-PackageManager",
+        "${input:packageManager}",
+        "-CreateVenv",
+        "${input:createVenv}",
+        "-InstallDeps",
+        "${input:installDeps}"
       ],
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "new" }
@@ -44,6 +50,27 @@
       "type": "promptString",
       "description": "Project folder name",
       "default": "my_project"
+    },
+    {
+      "id": "packageManager",
+      "type": "pickString",
+      "description": "Package manager",
+      "options": ["pip", "uv"],
+      "default": "pip"
+    },
+    {
+      "id": "createVenv",
+      "type": "pickString",
+      "description": "Create .venv?",
+      "options": ["yes", "no"],
+      "default": "yes"
+    },
+    {
+      "id": "installDeps",
+      "type": "pickString",
+      "description": "Install dependencies for the selected technology?",
+      "options": ["yes", "no"],
+      "default": "yes"
     }
   ]
 }

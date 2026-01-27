@@ -17,7 +17,22 @@ param(
 
     [Parameter(Mandatory)]
     [ValidateNotNullOrEmpty()]
-    [string]$Tech
+    [string]$Tech,
+
+    # NEW
+    [Parameter(Mandatory)]
+    [ValidateSet("pip", "uv")]
+    [string]$PackageManager,
+
+    # NEW
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$CreateVenv,
+
+    # NEW
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$InstallDeps
 )
 
 function Write-Info([string]$msg) { Write-Host "[INFO] $msg" }
@@ -30,11 +45,14 @@ try {
     $LibRoot = Join-Path $ScriptRoot "lib"
     $ConfigRoot = Join-Path $ScriptRoot "config"
 
-    $pathsModule = Join-Path $LibRoot "paths.ps1"
-    $configModule = Join-Path $LibRoot "config.ps1"
+    $pathsModule     = Join-Path $LibRoot "paths.ps1"
+    $configModule    = Join-Path $LibRoot "config.ps1"
     $templatesModule = Join-Path $LibRoot "templates.ps1"
+    $uvModule        = Join-Path $LibRoot "uv.ps1"
+    $venvModule      = Join-Path $LibRoot "venv.ps1"
+    $depsModule      = Join-Path $LibRoot "deps.ps1"
 
-    foreach ($m in @($pathsModule, $configModule, $templatesModule)) {
+    foreach ($m in @($pathsModule, $configModule, $templatesModule, $uvModule, $venvModule, $depsModule)) {
         if (-not (Test-Path -LiteralPath $m)) {
             throw "Required module not found: $m"
         }
@@ -58,6 +76,18 @@ try {
 
     $useTpl = $UseTemplate.Trim().ToLowerInvariant()
     $techKey = $Tech.Trim().ToLowerInvariant()
+
+    $pm = $PackageManager.Trim().ToLowerInvariant()
+    $createV = $CreateVenv.Trim().ToLowerInvariant()
+    $installD = $InstallDeps.Trim().ToLowerInvariant()
+
+    # ----- If uv requested, ensure availability; otherwise fallback to pip -----
+    if ($pm -eq "uv") {
+        if (-not (Test-UvAvailable)) {
+            Write-Warn "uv is not available on this machine. Falling back to pip."
+            $pm = "pip"
+        }
+    }
 
     # ----- Load config and resolve template folder -----
     $configPath = Join-Path $ConfigRoot "technologies.json"
@@ -87,6 +117,38 @@ try {
     }
     else {
         Write-Info "No template selected. Created empty project folder."
+    }
+
+    # ----- Create venv (optional) -----
+    if ($createV -eq "yes") {
+        Write-Info "Creating venv (.venv) using '$pm'..."
+        $venvPath = New-ProjectVenv -ProjectPath $destProject -PackageManager $pm
+        Write-Info "Venv created: $venvPath"
+    }
+    else {
+        Write-Info "Skipping venv creation."
+    }
+
+    # ----- Install deps (optional) -----
+    if ($installD -eq "yes") {
+        # requires venv
+        if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
+            throw "InstallDeps=yes requires CreateVenv=yes (or an existing .venv)."
+        }
+
+        $packages = Get-PackagesForTechFromConfig -TechKey $techKey -ConfigObject $cfg
+
+        if ($packages.Count -eq 0) {
+            Write-Info "No dependencies configured for tech '$techKey'. Skipping install."
+        }
+        else {
+            Write-Info "Installing dependencies for '$techKey' using '$pm': $($packages -join ', ')"
+            Install-ProjectDependencies -ProjectPath $destProject -PackageManager $pm -Packages $packages
+            Write-Info "Dependencies installed."
+        }
+    }
+    else {
+        Write-Info "Skipping dependency installation."
     }
 
     Write-Info "Done. Output: $destProject"
