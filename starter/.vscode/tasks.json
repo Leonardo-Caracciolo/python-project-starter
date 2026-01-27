@@ -32,7 +32,9 @@
         "-AddTestsSkeleton",
         "${input:addTestsSkeleton}",
         "-InstallTestsDeps",
-        "${input:installTestsDeps}"
+        "${input:installTestsDeps}",
+        "-OpenInVSCode",
+        "${input:openInVSCode}"
       ],
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "new" }
@@ -107,6 +109,13 @@
       "description": "Install pytest + pytest-cov into the venv?",
       "options": ["yes", "no"],
       "default": "no"
+    },
+    {
+      "id": "openInVSCode",
+      "type": "pickString",
+      "description": "Open the new project in a new VS Code window?",
+      "options": ["yes", "no"],
+      "default": "yes"
     }
   ]
 }

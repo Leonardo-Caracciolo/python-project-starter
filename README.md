@@ -74,48 +74,54 @@ python-project-starter/
 python-project-starter/starter
 
 
-2) Ejecutar el task:
+
+2) Ejecutá:
 - `Ctrl + Shift + P`
 - `Tasks: Run Task`
 - `New Python Project (choose structure)`
 
-3) Completar el wizard:
+3) Completá el wizard:
 - Use a predefined structure? (yes/no)
-- Choose technology (fastapi/django/tkinter/streamlit/qt)
+- Technology (fastapi/django/tkinter/streamlit/qt)
 - Project folder name
 - Package manager (pip/uv)
 - Create .venv? (yes/no)
 - Install dependencies? (yes/no)
+- Add Ruff config? (yes/no)
+- Install Ruff? (yes/no)
+- Add tests skeleton? (yes/no)
+- Install pytest deps? (yes/no)
+- Open in VS Code? (yes/no)
 
 ---
 
 ## Output
 
-El proyecto se crea en:
-
+Se genera en:
 python-project-starter/projects/<ProjectName>
+
 
 
 ---
 
-## Comportamiento importante
-
-### Rutas sin hardcode
-El script recibe `-WorkspaceFolder ${workspaceFolder}` y resuelve:
-- repo root (`..`)
-- `templates/python_project_structures`
-- `projects/`
+## Notas importantes
 
 ### UV (opcional)
-Si seleccionás `uv` pero **no está instalado**, el sistema hace fallback:
+Si seleccionás `uv` pero no está instalado, el sistema hace fallback a `pip` con warning.
 
-- Muestra warning
-- Continúa usando `pip` (no falla)
+### Ruff (opcional)
+- `Add Ruff config`: copia `.editorconfig` y crea `pyproject.toml` desde `templates_extras/common`.
+- `Install Ruff`: instala `ruff` dentro del `.venv`.
 
-### Instalación de dependencias
-Si `InstallDeps=yes`, usa el `deps` configurado en:
+### Pytest (opcional)
+- `Add tests skeleton`: copia `pytest.ini` y `tests/` desde `templates_extras/tests`.
+- `Install pytest deps`: instala `pytest` y `pytest-cov` dentro del `.venv`.
 
-`starter/scripts/config/technologies.json`
+### Abrir proyecto en VS Code (opcional)
+Si `Open in VS Code = yes`, intenta ejecutar:
+- `code "<projectPath>" -n`
+
+Si el comando `code` no está disponible, muestra warning y no falla.
 
 ---
 
@@ -126,15 +132,4 @@ Si `InstallDeps=yes`, usa el `deps` configurado en:
 - Python instalado (`py` o `python` en PATH)
 - VS Code
 
-`uv` es opcional (solo se usa si está disponible).
-
----
-
-## Próximos features (roadmap)
-
-- Quality layer (ruff + editorconfig)
-- Tests + coverage (pytest + pytest-cov)
-- Abrir el proyecto creado en otra ventana VS Code
-- Docker opt-in (FastAPI/Django/Streamlit)
-- Observabilidad (logging standard)
-- Onboarding para trainees (docs)
+`uv` es opcional.

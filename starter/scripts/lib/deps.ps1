@@ -14,7 +14,9 @@ function Install-ProjectDependencies {
         [string[]]$Packages
     )
 
-    if ($Packages.Count -eq 0) { return }
+    # Siempre tratar como array
+    $pkgs = @($Packages) | Where-Object { $_ -and $_.ToString().Trim().Length -gt 0 }
+    if ($pkgs.Count -eq 0) { return }
 
     $venvPython = Join-Path $ProjectPath ".venv\Scripts\python.exe"
     if (-not (Test-Path -LiteralPath $venvPython)) {
@@ -26,7 +28,7 @@ function Install-ProjectDependencies {
     if ($PackageManager -eq "uv") {
         Push-Location $ProjectPath
         try {
-            & uv pip install --python ".venv" @Packages | Out-Host
+            & uv pip install --python ".venv" @pkgs | Out-Host
         }
         finally {
             Pop-Location
@@ -34,7 +36,7 @@ function Install-ProjectDependencies {
         return
     }
 
-    & $venvPython -m pip install @Packages | Out-Host
+    & $venvPython -m pip install @pkgs | Out-Host
 }
 
 function Get-PackagesForTechFromConfig {
@@ -58,13 +60,21 @@ function Get-PackagesForTechFromConfig {
         throw "Unknown technology '$TechKey'. Available: $available"
     }
 
-    if ($null -eq $match.deps) { return @() }
+    # Si no existe deps o es null, devolver array vacío
+    if ($null -eq $match.PSObject.Properties["deps"] -or $null -eq $match.deps) {
+        return @()
+    }
+
+    # Forzar array SIEMPRE (aunque sea un solo valor)
+    $depsRaw = @($match.deps)
 
     $deps = @()
-    foreach ($d in $match.deps) {
-        if ($null -ne $d -and $d.ToString().Trim().Length -gt 0) {
-            $deps += $d.ToString()
+    foreach ($d in $depsRaw) {
+        if ($null -ne $d) {
+            $s = $d.ToString().Trim()
+            if ($s.Length -gt 0) { $deps += $s }
         }
     }
-    return $deps
+
+    return ,$deps  # <- garantiza array
 }

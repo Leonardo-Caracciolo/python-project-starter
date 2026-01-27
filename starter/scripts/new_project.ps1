@@ -1,4 +1,3 @@
-
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
@@ -28,7 +27,6 @@ param(
     [ValidateSet("yes", "no")]
     [string]$InstallDeps,
 
-    # NEW (Paso 2 - Ruff opcional)
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
     [string]$AddRuffConfig,
@@ -37,19 +35,21 @@ param(
     [ValidateSet("yes", "no")]
     [string]$InstallRuff,
 
-    # NEW (Paso 3 - Pytest opcional)
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
     [string]$AddTestsSkeleton,
 
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
-    [string]$InstallTestsDeps
+    [string]$InstallTestsDeps,
+
+    # NEW (Paso 4)
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$OpenInVSCode
 )
 
-# starter/scripts/new_project.ps1
 Set-StrictMode -Version Latest
-
 
 function Write-Info([string]$msg) { Write-Host "[INFO] $msg" }
 function Write-Warn([string]$msg) { Write-Host "[WARN] $msg" -ForegroundColor Yellow }
@@ -96,6 +96,7 @@ try {
     $installRuffPkg = $InstallRuff.Trim().ToLowerInvariant()
     $addTestsSkel   = $AddTestsSkeleton.Trim().ToLowerInvariant()
     $installTestsPk = $InstallTestsDeps.Trim().ToLowerInvariant()
+    $openVS         = $OpenInVSCode.Trim().ToLowerInvariant()
 
     if ($pm -eq "uv") {
         if (-not (Test-UvAvailable)) {
@@ -131,7 +132,6 @@ try {
         Write-Info "No template selected. Created empty project folder."
     }
 
-    # --- venv (Paso 1) ---
     if ($createV -eq "yes") {
         Write-Info "Creating venv (.venv) using '$pm'..."
         $venvPath = New-ProjectVenv -ProjectPath $destProject -PackageManager $pm
@@ -141,7 +141,6 @@ try {
         Write-Info "Skipping venv creation."
     }
 
-    # --- deps por tecnología (Paso 1) ---
     if ($installD -eq "yes") {
         if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
             throw "InstallDeps=yes requires CreateVenv=yes (or an existing .venv)."
@@ -149,20 +148,22 @@ try {
 
         $packages = Get-PackagesForTechFromConfig -TechKey $techKey -ConfigObject $cfg
 
-        if ($packages.Count -eq 0) {
+        $pkgList = @($packages)
+
+        if ($pkgList.Count -eq 0) {
             Write-Info "No dependencies configured for tech '$techKey'. Skipping install."
         }
         else {
-            Write-Info "Installing dependencies for '$techKey' using '$pm': $($packages -join ', ')"
-            Install-ProjectDependencies -ProjectPath $destProject -PackageManager $pm -Packages $packages
+            Write-Info "Installing dependencies for '$techKey' using '$pm': $($pkgList -join ', ')"
+            Install-ProjectDependencies -ProjectPath $destProject -PackageManager $pm -Packages $pkgList
             Write-Info "Dependencies installed."
         }
+
     }
     else {
         Write-Info "Skipping dependency installation."
     }
 
-    # --- Ruff config (Paso 2) ---
     if ($addRuffCfg -eq "yes") {
         $commonRoot = Join-Path $paths.ExtrasRoot "common"
 
@@ -181,7 +182,6 @@ try {
         Write-Info "Skipping Ruff config."
     }
 
-    # --- Ruff install (Paso 2) ---
     if ($installRuffPkg -eq "yes") {
         if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
             throw "InstallRuff=yes requires CreateVenv=yes (or an existing .venv)."
@@ -195,7 +195,6 @@ try {
         Write-Info "Skipping Ruff installation."
     }
 
-    # --- Pytest skeleton (Paso 3) ---
     if ($addTestsSkel -eq "yes") {
         Copy-ExtrasFolder -ExtrasRoot $paths.ExtrasRoot -ExtrasSubfolder "tests" -DestinationProjectPath $destProject
         Write-Info "Tests skeleton added (pytest.ini + tests/)."
@@ -204,7 +203,6 @@ try {
         Write-Info "Skipping tests skeleton."
     }
 
-    # --- Pytest deps install (Paso 3) ---
     if ($installTestsPk -eq "yes") {
         if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
             throw "InstallTestsDeps=yes requires CreateVenv=yes (or an existing .venv)."
@@ -216,6 +214,22 @@ try {
     }
     else {
         Write-Info "Skipping pytest installation."
+    }
+
+    # --- Paso 4: Open in VS Code (optional) ---
+    if ($openVS -eq "yes") {
+        $codeCmd = Get-Command code -ErrorAction SilentlyContinue
+        if ($null -eq $codeCmd) {
+            Write-Warn "VS Code CLI 'code' not found in PATH. Skipping auto-open. (Install 'code' command or enable from VS Code: Shell Command: Install 'code' command in PATH)."
+        }
+        else {
+            Write-Info "Opening project in a new VS Code window..."
+            & $codeCmd.Source $destProject "-n" | Out-Null
+            Write-Info "VS Code open command executed."
+        }
+    }
+    else {
+        Write-Info "Skipping auto-open in VS Code."
     }
 
     Write-Info "Done. Output: $destProject"
