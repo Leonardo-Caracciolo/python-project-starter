@@ -1,7 +1,3 @@
-# starter/scripts/lib/paths.ps1
-# Centralized path resolution for the starter.
-# Assumes VS Code opens the "starter/" folder as workspaceFolder.
-
 Set-StrictMode -Version Latest
 
 function Get-StarterPaths {
@@ -12,19 +8,14 @@ function Get-StarterPaths {
         [string]$WorkspaceFolder
     )
 
-    # Normalize workspace folder
     $ws = (Resolve-Path -LiteralPath $WorkspaceFolder).Path
-
-    # Repo root is parent of "starter/"
     $repoRoot = (Resolve-Path -LiteralPath (Join-Path $ws "..")).Path
 
-    # Standard roots
     $projectsRoot  = Join-Path $repoRoot "projects"
     $templatesRoot = Join-Path $repoRoot "templates\python_project_structures"
-    $extrasRoot    = Join-Path $repoRoot "templates_extras"  # future optional layers
+    $extrasRoot    = Join-Path $repoRoot "templates_extras"
 
-    # Return a simple object with all paths
-    return [pscustomobject]@{
+    [pscustomobject]@{
         WorkspaceRoot = $ws
         RepoRoot      = $repoRoot
         ProjectsRoot  = $projectsRoot
@@ -32,5 +23,3 @@ function Get-StarterPaths {
         ExtrasRoot    = $extrasRoot
     }
 }
-
-Export-ModuleMember -Function Get-StarterPaths

@@ -1,5 +1,5 @@
 # starter/scripts/new_project.ps1
-Set-StrictMode -Version Latest
+# Set-StrictMode -Version Latest
 
 [CmdletBinding()]
 param(
@@ -34,6 +34,7 @@ param(
     [ValidateSet("yes", "no")]
     [string]$InstallDeps
 )
+Set-StrictMode -Version Latest
 
 function Write-Info([string]$msg) { Write-Host "[INFO] $msg" }
 function Write-Warn([string]$msg) { Write-Host "[WARN] $msg" -ForegroundColor Yellow }

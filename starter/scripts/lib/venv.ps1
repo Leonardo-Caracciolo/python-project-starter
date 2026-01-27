@@ -1,11 +1,9 @@
-# starter/scripts/lib/venv.ps1
 Set-StrictMode -Version Latest
 
 function Get-PythonCommand {
     [CmdletBinding()]
     param()
 
-    # Prefer Python Launcher on Windows
     $py = Get-Command py -ErrorAction SilentlyContinue
     if ($null -ne $py) { return "py" }
 
@@ -33,7 +31,6 @@ function New-ProjectVenv {
     }
 
     if ($PackageManager -eq "uv") {
-        # uv venv .venv
         Push-Location $ProjectPath
         try {
             & uv venv ".venv" | Out-Host
@@ -44,7 +41,6 @@ function New-ProjectVenv {
         return $venvPath
     }
 
-    # pip => python -m venv .venv
     $pycmd = Get-PythonCommand
     Push-Location $ProjectPath
     try {
@@ -70,5 +66,3 @@ function Get-VenvPythonPath {
     }
     return $py
 }
-
-Export-ModuleMember -Function Get-PythonCommand, New-ProjectVenv, Get-VenvPythonPath

@@ -57,4 +57,4 @@ function Resolve-TechnologyTemplateFolder {
     return $match.templateFolder.ToString()
 }
 
-Export-ModuleMember -Function Get-TechnologiesConfig, Resolve-TechnologyTemplateFolder
+# Export-ModuleMember -Function Get-TechnologiesConfig, Resolve-TechnologyTemplateFolder
