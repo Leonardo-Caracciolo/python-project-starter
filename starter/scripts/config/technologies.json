@@ -1,0 +1,9 @@
+{
+  "technologies": [
+    { "key": "fastapi",  "templateFolder": "fastapi" },
+    { "key": "django",   "templateFolder": "django" },
+    { "key": "tkinter",  "templateFolder": "tkinter" },
+    { "key": "streamlit","templateFolder": "streamlit" },
+    { "key": "qt",       "templateFolder": "qt" }
+  ]
+}

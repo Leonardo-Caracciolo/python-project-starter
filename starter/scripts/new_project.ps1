@@ -1,25 +1,98 @@
+# starter/scripts/new_project.ps1
+Set-StrictMode -Version Latest
+
+[CmdletBinding()]
 param(
-  [Parameter(Mandatory=$true)][string]$Templates,
-  [Parameter(Mandatory=$true)][string]$DestBase,
-  [Parameter(Mandatory=$true)][string]$ProjectName,
-  [Parameter(Mandatory=$true)][string]$UseTemplate,
-  [Parameter(Mandatory=$true)][string]$Tech
+    # VS Code workspace folder (you are opening "starter/" folder in VS Code)
+    [Parameter(Mandatory)]
+    [string]$WorkspaceFolder,
+
+    [Parameter(Mandatory)]
+    [ValidateNotNullOrEmpty()]
+    [string]$ProjectName,
+
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$UseTemplate,
+
+    [Parameter(Mandatory)]
+    [ValidateNotNullOrEmpty()]
+    [string]$Tech
 )
 
-$dest = Join-Path $DestBase $ProjectName
+function Write-Info([string]$msg) { Write-Host "[INFO] $msg" }
+function Write-Warn([string]$msg) { Write-Host "[WARN] $msg" -ForegroundColor Yellow }
+function Write-Err([string]$msg)  { Write-Host "[ERROR] $msg" -ForegroundColor Red }
 
-if ($UseTemplate -ne "yes") {
-  New-Item -ItemType Directory -Force -Path $dest | Out-Null
-  Write-Host "Created empty project -> $dest"
-  exit 0
+try {
+    # ----- Resolve script root and import libs -----
+    $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+    $LibRoot = Join-Path $ScriptRoot "lib"
+    $ConfigRoot = Join-Path $ScriptRoot "config"
+
+    $pathsModule = Join-Path $LibRoot "paths.ps1"
+    $configModule = Join-Path $LibRoot "config.ps1"
+    $templatesModule = Join-Path $LibRoot "templates.ps1"
+
+    foreach ($m in @($pathsModule, $configModule, $templatesModule)) {
+        if (-not (Test-Path -LiteralPath $m)) {
+            throw "Required module not found: $m"
+        }
+        . $m
+    }
+
+    # ----- Resolve absolute paths (no hardcode) -----
+    $paths = Get-StarterPaths -WorkspaceFolder $WorkspaceFolder
+
+    # ----- Validate and normalize inputs -----
+    $projName = $ProjectName.Trim()
+    if ([string]::IsNullOrWhiteSpace($projName)) {
+        throw "ProjectName cannot be empty."
+    }
+
+    # Basic Windows-invalid name check
+    $invalidChars = [System.IO.Path]::GetInvalidFileNameChars()
+    if ($projName.IndexOfAny($invalidChars) -ge 0) {
+        throw "ProjectName contains invalid characters for a folder name."
+    }
+
+    $useTpl = $UseTemplate.Trim().ToLowerInvariant()
+    $techKey = $Tech.Trim().ToLowerInvariant()
+
+    # ----- Load config and resolve template folder -----
+    $configPath = Join-Path $ConfigRoot "technologies.json"
+    $cfg = Get-TechnologiesConfig -ConfigPath $configPath
+    $templateFolder = Resolve-TechnologyTemplateFolder -TechKey $techKey -ConfigObject $cfg
+
+    # ----- Build destination path -----
+    if (-not (Test-Path -LiteralPath $paths.ProjectsRoot)) {
+        New-Item -ItemType Directory -Path $paths.ProjectsRoot -Force | Out-Null
+        Write-Info "Created projects folder: $($paths.ProjectsRoot)"
+    }
+
+    $destProject = Join-Path -Path $paths.ProjectsRoot -ChildPath $projName
+
+    if (Test-Path -LiteralPath $destProject) {
+        throw "Destination project folder already exists: $destProject"
+    }
+
+    New-Item -ItemType Directory -Path $destProject -Force | Out-Null
+    Write-Info "Project folder created: $destProject"
+
+    # ----- Copy template if requested -----
+    if ($useTpl -eq "yes") {
+        Write-Info "Using template structure for tech '$techKey' (folder '$templateFolder')"
+        Copy-ProjectTemplate -TemplatesRoot $paths.TemplatesRoot -TemplateFolder $templateFolder -DestinationProjectPath $destProject
+        Write-Info "Template copied successfully."
+    }
+    else {
+        Write-Info "No template selected. Created empty project folder."
+    }
+
+    Write-Info "Done. Output: $destProject"
+    exit 0
 }
-
-$src = Join-Path $Templates $Tech
-
-if (-not (Test-Path $src)) {
-  Write-Error "Template folder not found: $src"
-  exit 1
+catch {
+    Write-Err $_.Exception.Message
+    exit 1
 }
-
-Copy-Item -Recurse -Force $src $dest
-Write-Host "Created project from template: $Tech -> $dest"
