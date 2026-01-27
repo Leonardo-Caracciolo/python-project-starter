@@ -24,29 +24,43 @@ Tener un “starter” reutilizable para proyectos Python que permita, desde VS 
 
 python-project-starter/
 ├── starter/
-│ ├── .vscode/
-│ │ └── tasks.json # VS Code Task (wizard)
-│ └── scripts/
-│ ├── new_project.ps1 # Orquestador principal
-│ ├── config/
-│ │ └── technologies.json # Tecnologías + templateFolder + deps
-│ └── lib/ # Librerías PowerShell (dot-sourcing)
-│ ├── paths.ps1 # Resolve repo root / templates / projects
-│ ├── config.ps1 # Leer technologies.json + validar tech
-│ ├── templates.ps1 # Copiar templates al proyecto
-│ ├── uv.ps1 # Detectar si uv existe
-│ ├── venv.ps1 # Crear .venv
-│ └── deps.ps1 # Instalar deps por tecnología
+│   ├── .vscode/
+│   │   └── tasks.json
+│   └── scripts/
+│       ├── new_project.ps1
+│       ├── config/
+│       │   └── technologies.json
+│       └── lib/
+│           ├── paths.ps1
+│           ├── config.ps1
+│           ├── templates.ps1
+│           ├── extras.ps1
+│           ├── uv.ps1
+│           ├── venv.ps1
+│           └── deps.ps1
+│
 ├── templates/
-│ └── python_project_structures/
-│ ├── fastapi/
-│ ├── django/
-│ ├── tkinter/
-│ ├── streamlit/
-│ └── qt/
-├── projects/ # Output (NO se versiona)
+│   └── python_project_structures/
+│       ├── fastapi/
+│       ├── django/
+│       ├── tkinter/
+│       ├── streamlit/
+│       └── qt/
+│
+├── templates_extras/          👈 ACÁ
+│   ├── common/
+│   │   ├── .editorconfig
+│   │   └── pyproject_base.toml
+│   └── tests/
+│       ├── pytest.ini
+│       └── tests/
+│           └── unit/
+│               └── test_smoke.py
+│
+├── projects/                  # output (NO se versiona)
 ├── README.md
 └── .gitignore
+
 
 
 📌 `projects/` es solo output local. No se versiona.

@@ -24,7 +24,15 @@
         "-CreateVenv",
         "${input:createVenv}",
         "-InstallDeps",
-        "${input:installDeps}"
+        "${input:installDeps}",
+        "-AddRuffConfig",
+        "${input:addRuffConfig}",
+        "-InstallRuff",
+        "${input:installRuff}",
+        "-AddTestsSkeleton",
+        "${input:addTestsSkeleton}",
+        "-InstallTestsDeps",
+        "${input:installTestsDeps}"
       ],
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "new" }
@@ -71,6 +79,34 @@
       "description": "Install dependencies for the selected technology?",
       "options": ["yes", "no"],
       "default": "yes"
+    },
+    {
+      "id": "addRuffConfig",
+      "type": "pickString",
+      "description": "Add Ruff config files (pyproject.toml + .editorconfig)?",
+      "options": ["yes", "no"],
+      "default": "no"
+    },
+    {
+      "id": "installRuff",
+      "type": "pickString",
+      "description": "Install Ruff into the venv?",
+      "options": ["yes", "no"],
+      "default": "no"
+    },
+    {
+      "id": "addTestsSkeleton",
+      "type": "pickString",
+      "description": "Add pytest tests skeleton (pytest.ini + tests/)?",
+      "options": ["yes", "no"],
+      "default": "no"
+    },
+    {
+      "id": "installTestsDeps",
+      "type": "pickString",
+      "description": "Install pytest + pytest-cov into the venv?",
+      "options": ["yes", "no"],
+      "default": "no"
     }
   ]
 }

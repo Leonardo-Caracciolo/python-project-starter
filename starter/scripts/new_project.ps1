@@ -1,9 +1,6 @@
-# starter/scripts/new_project.ps1
-# Set-StrictMode -Version Latest
 
 [CmdletBinding()]
 param(
-    # VS Code workspace folder (you are opening "starter/" folder in VS Code)
     [Parameter(Mandatory)]
     [string]$WorkspaceFolder,
 
@@ -19,29 +16,46 @@ param(
     [ValidateNotNullOrEmpty()]
     [string]$Tech,
 
-    # NEW
     [Parameter(Mandatory)]
     [ValidateSet("pip", "uv")]
     [string]$PackageManager,
 
-    # NEW
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
     [string]$CreateVenv,
 
-    # NEW
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
-    [string]$InstallDeps
+    [string]$InstallDeps,
+
+    # NEW (Paso 2 - Ruff opcional)
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$AddRuffConfig,
+
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$InstallRuff,
+
+    # NEW (Paso 3 - Pytest opcional)
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$AddTestsSkeleton,
+
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$InstallTestsDeps
 )
+
+# starter/scripts/new_project.ps1
 Set-StrictMode -Version Latest
+
 
 function Write-Info([string]$msg) { Write-Host "[INFO] $msg" }
 function Write-Warn([string]$msg) { Write-Host "[WARN] $msg" -ForegroundColor Yellow }
 function Write-Err([string]$msg)  { Write-Host "[ERROR] $msg" -ForegroundColor Red }
 
 try {
-    # ----- Resolve script root and import libs -----
     $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
     $LibRoot = Join-Path $ScriptRoot "lib"
     $ConfigRoot = Join-Path $ScriptRoot "config"
@@ -52,37 +66,37 @@ try {
     $uvModule        = Join-Path $LibRoot "uv.ps1"
     $venvModule      = Join-Path $LibRoot "venv.ps1"
     $depsModule      = Join-Path $LibRoot "deps.ps1"
+    $extrasModule    = Join-Path $LibRoot "extras.ps1"
 
-    foreach ($m in @($pathsModule, $configModule, $templatesModule, $uvModule, $venvModule, $depsModule)) {
+    foreach ($m in @($pathsModule, $configModule, $templatesModule, $uvModule, $venvModule, $depsModule, $extrasModule)) {
         if (-not (Test-Path -LiteralPath $m)) {
             throw "Required module not found: $m"
         }
         . $m
     }
 
-    # ----- Resolve absolute paths (no hardcode) -----
     $paths = Get-StarterPaths -WorkspaceFolder $WorkspaceFolder
 
-    # ----- Validate and normalize inputs -----
     $projName = $ProjectName.Trim()
     if ([string]::IsNullOrWhiteSpace($projName)) {
         throw "ProjectName cannot be empty."
     }
 
-    # Basic Windows-invalid name check
     $invalidChars = [System.IO.Path]::GetInvalidFileNameChars()
     if ($projName.IndexOfAny($invalidChars) -ge 0) {
         throw "ProjectName contains invalid characters for a folder name."
     }
 
-    $useTpl = $UseTemplate.Trim().ToLowerInvariant()
-    $techKey = $Tech.Trim().ToLowerInvariant()
+    $useTpl         = $UseTemplate.Trim().ToLowerInvariant()
+    $techKey        = $Tech.Trim().ToLowerInvariant()
+    $pm             = $PackageManager.Trim().ToLowerInvariant()
+    $createV        = $CreateVenv.Trim().ToLowerInvariant()
+    $installD       = $InstallDeps.Trim().ToLowerInvariant()
+    $addRuffCfg     = $AddRuffConfig.Trim().ToLowerInvariant()
+    $installRuffPkg = $InstallRuff.Trim().ToLowerInvariant()
+    $addTestsSkel   = $AddTestsSkeleton.Trim().ToLowerInvariant()
+    $installTestsPk = $InstallTestsDeps.Trim().ToLowerInvariant()
 
-    $pm = $PackageManager.Trim().ToLowerInvariant()
-    $createV = $CreateVenv.Trim().ToLowerInvariant()
-    $installD = $InstallDeps.Trim().ToLowerInvariant()
-
-    # ----- If uv requested, ensure availability; otherwise fallback to pip -----
     if ($pm -eq "uv") {
         if (-not (Test-UvAvailable)) {
             Write-Warn "uv is not available on this machine. Falling back to pip."
@@ -90,12 +104,10 @@ try {
         }
     }
 
-    # ----- Load config and resolve template folder -----
     $configPath = Join-Path $ConfigRoot "technologies.json"
     $cfg = Get-TechnologiesConfig -ConfigPath $configPath
     $templateFolder = Resolve-TechnologyTemplateFolder -TechKey $techKey -ConfigObject $cfg
 
-    # ----- Build destination path -----
     if (-not (Test-Path -LiteralPath $paths.ProjectsRoot)) {
         New-Item -ItemType Directory -Path $paths.ProjectsRoot -Force | Out-Null
         Write-Info "Created projects folder: $($paths.ProjectsRoot)"
@@ -110,7 +122,6 @@ try {
     New-Item -ItemType Directory -Path $destProject -Force | Out-Null
     Write-Info "Project folder created: $destProject"
 
-    # ----- Copy template if requested -----
     if ($useTpl -eq "yes") {
         Write-Info "Using template structure for tech '$techKey' (folder '$templateFolder')"
         Copy-ProjectTemplate -TemplatesRoot $paths.TemplatesRoot -TemplateFolder $templateFolder -DestinationProjectPath $destProject
@@ -120,7 +131,7 @@ try {
         Write-Info "No template selected. Created empty project folder."
     }
 
-    # ----- Create venv (optional) -----
+    # --- venv (Paso 1) ---
     if ($createV -eq "yes") {
         Write-Info "Creating venv (.venv) using '$pm'..."
         $venvPath = New-ProjectVenv -ProjectPath $destProject -PackageManager $pm
@@ -130,9 +141,8 @@ try {
         Write-Info "Skipping venv creation."
     }
 
-    # ----- Install deps (optional) -----
+    # --- deps por tecnología (Paso 1) ---
     if ($installD -eq "yes") {
-        # requires venv
         if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
             throw "InstallDeps=yes requires CreateVenv=yes (or an existing .venv)."
         }
@@ -150,6 +160,62 @@ try {
     }
     else {
         Write-Info "Skipping dependency installation."
+    }
+
+    # --- Ruff config (Paso 2) ---
+    if ($addRuffCfg -eq "yes") {
+        $commonRoot = Join-Path $paths.ExtrasRoot "common"
+
+        $editorconfigSrc = Join-Path $commonRoot ".editorconfig"
+        $pyprojectBaseSrc = Join-Path $commonRoot "pyproject_base.toml"
+
+        if (-not (Test-Path -LiteralPath $editorconfigSrc)) { throw "Missing extras file: $editorconfigSrc" }
+        if (-not (Test-Path -LiteralPath $pyprojectBaseSrc)) { throw "Missing extras file: $pyprojectBaseSrc" }
+
+        Copy-ExtrasFileAs -SourceFile $editorconfigSrc -DestinationFile (Join-Path $destProject ".editorconfig")
+        Copy-ExtrasFileAs -SourceFile $pyprojectBaseSrc -DestinationFile (Join-Path $destProject "pyproject.toml")
+
+        Write-Info "Ruff config added (.editorconfig + pyproject.toml)."
+    }
+    else {
+        Write-Info "Skipping Ruff config."
+    }
+
+    # --- Ruff install (Paso 2) ---
+    if ($installRuffPkg -eq "yes") {
+        if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
+            throw "InstallRuff=yes requires CreateVenv=yes (or an existing .venv)."
+        }
+
+        Write-Info "Installing Ruff using '$pm'..."
+        Install-ProjectDependencies -ProjectPath $destProject -PackageManager $pm -Packages @("ruff")
+        Write-Info "Ruff installed."
+    }
+    else {
+        Write-Info "Skipping Ruff installation."
+    }
+
+    # --- Pytest skeleton (Paso 3) ---
+    if ($addTestsSkel -eq "yes") {
+        Copy-ExtrasFolder -ExtrasRoot $paths.ExtrasRoot -ExtrasSubfolder "tests" -DestinationProjectPath $destProject
+        Write-Info "Tests skeleton added (pytest.ini + tests/)."
+    }
+    else {
+        Write-Info "Skipping tests skeleton."
+    }
+
+    # --- Pytest deps install (Paso 3) ---
+    if ($installTestsPk -eq "yes") {
+        if (-not (Test-Path -LiteralPath (Join-Path $destProject ".venv"))) {
+            throw "InstallTestsDeps=yes requires CreateVenv=yes (or an existing .venv)."
+        }
+
+        Write-Info "Installing pytest + pytest-cov using '$pm'..."
+        Install-ProjectDependencies -ProjectPath $destProject -PackageManager $pm -Packages @("pytest", "pytest-cov")
+        Write-Info "pytest dependencies installed."
+    }
+    else {
+        Write-Info "Skipping pytest installation."
     }
 
     Write-Info "Done. Output: $destProject"
