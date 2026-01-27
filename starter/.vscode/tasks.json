@@ -1,0 +1,51 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "New Python Project (choose structure)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\scripts\\new_project.ps1",
+        "-Templates",
+        "C:\\Users\\Usuario\\Documents\\Tax_Tech\\templates\\python_project_structures",
+        "-DestBase",
+        "C:\\Users\\Usuario\\Documents\\Tax_Tech\\projects",
+        "-ProjectName",
+        "${input:projectName}",
+        "-UseTemplate",
+        "${input:useTemplate}",
+        "-Tech",
+        "${input:tech}"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "new" }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "useTemplate",
+      "type": "pickString",
+      "description": "Use a predefined structure?",
+      "options": ["yes", "no"],
+      "default": "yes"
+    },
+    {
+      "id": "tech",
+      "type": "pickString",
+      "description": "Choose technology structure",
+      "options": ["fastapi", "django", "tkinter", "streamlit", "qt"],
+      "default": "fastapi"
+    },
+    {
+      "id": "projectName",
+      "type": "promptString",
+      "description": "Project folder name",
+      "default": "my_project"
+    }
+  ]
+}
