@@ -43,7 +43,7 @@ param(
     [ValidateSet("yes", "no")]
     [string]$InstallTestsDeps,
 
-    # NEW (Paso 4)
+    # Paso 4
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
     [string]$OpenInVSCode
@@ -57,7 +57,7 @@ function Write-Err([string]$msg)  { Write-Host "[ERROR] $msg" -ForegroundColor R
 
 try {
     $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-    $LibRoot = Join-Path $ScriptRoot "lib"
+    $LibRoot    = Join-Path $ScriptRoot "lib"
     $ConfigRoot = Join-Path $ScriptRoot "config"
 
     $pathsModule     = Join-Path $LibRoot "paths.ps1"
@@ -147,7 +147,6 @@ try {
         }
 
         $packages = Get-PackagesForTechFromConfig -TechKey $techKey -ConfigObject $cfg
-
         $pkgList = @($packages)
 
         if ($pkgList.Count -eq 0) {
@@ -158,7 +157,6 @@ try {
             Install-ProjectDependencies -ProjectPath $destProject -PackageManager $pm -Packages $pkgList
             Write-Info "Dependencies installed."
         }
-
     }
     else {
         Write-Info "Skipping dependency installation."
@@ -167,13 +165,13 @@ try {
     if ($addRuffCfg -eq "yes") {
         $commonRoot = Join-Path $paths.ExtrasRoot "common"
 
-        $editorconfigSrc = Join-Path $commonRoot ".editorconfig"
+        $editorconfigSrc  = Join-Path $commonRoot ".editorconfig"
         $pyprojectBaseSrc = Join-Path $commonRoot "pyproject_base.toml"
 
-        if (-not (Test-Path -LiteralPath $editorconfigSrc)) { throw "Missing extras file: $editorconfigSrc" }
+        if (-not (Test-Path -LiteralPath $editorconfigSrc))  { throw "Missing extras file: $editorconfigSrc" }
         if (-not (Test-Path -LiteralPath $pyprojectBaseSrc)) { throw "Missing extras file: $pyprojectBaseSrc" }
 
-        Copy-ExtrasFileAs -SourceFile $editorconfigSrc -DestinationFile (Join-Path $destProject ".editorconfig")
+        Copy-ExtrasFileAs -SourceFile $editorconfigSrc  -DestinationFile (Join-Path $destProject ".editorconfig")
         Copy-ExtrasFileAs -SourceFile $pyprojectBaseSrc -DestinationFile (Join-Path $destProject "pyproject.toml")
 
         Write-Info "Ruff config added (.editorconfig + pyproject.toml)."
@@ -218,14 +216,21 @@ try {
 
     # --- Paso 4: Open in VS Code (optional) ---
     if ($openVS -eq "yes") {
-        $codeCmd = Get-Command code -ErrorAction SilentlyContinue
+        Write-Info "Attempting to open project in VS Code..."
+
+        $codeCmd = Get-Command "code" -ErrorAction SilentlyContinue
+
         if ($null -eq $codeCmd) {
-            Write-Warn "VS Code CLI 'code' not found in PATH. Skipping auto-open. (Install 'code' command or enable from VS Code: Shell Command: Install 'code' command in PATH)."
+            Write-Warn "VS Code CLI ('code') not found in PATH."
+            Write-Warn "To enable it:"
+            Write-Warn "1) Open VS Code"
+            Write-Warn "2) Press Ctrl+Shift+P"
+            Write-Warn "3) Run: Shell Command: Install 'code' command in PATH"
+            Write-Warn "4) Restart VS Code / terminal"
         }
         else {
-            Write-Info "Opening project in a new VS Code window..."
-            & $codeCmd.Source $destProject "-n" | Out-Null
-            Write-Info "VS Code open command executed."
+            & $codeCmd.Path "$destProject" -n | Out-Null
+            Write-Info "VS Code opened with project: $destProject"
         }
     }
     else {
