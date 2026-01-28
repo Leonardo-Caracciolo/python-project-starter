@@ -43,7 +43,10 @@ param(
     [ValidateSet("yes", "no")]
     [string]$InstallTestsDeps,
 
-    # Paso 4
+    [Parameter(Mandatory)]
+    [ValidateSet("yes", "no")]
+    [string]$AddDocker,
+
     [Parameter(Mandatory)]
     [ValidateSet("yes", "no")]
     [string]$OpenInVSCode
@@ -96,6 +99,7 @@ try {
     $installRuffPkg = $InstallRuff.Trim().ToLowerInvariant()
     $addTestsSkel   = $AddTestsSkeleton.Trim().ToLowerInvariant()
     $installTestsPk = $InstallTestsDeps.Trim().ToLowerInvariant()
+    $addDockerFlag  = $AddDocker.Trim().ToLowerInvariant()
     $openVS         = $OpenInVSCode.Trim().ToLowerInvariant()
 
     if ($pm -eq "uv") {
@@ -212,6 +216,24 @@ try {
     }
     else {
         Write-Info "Skipping pytest installation."
+    }
+
+    # --- Docker opt-in (copy-only) ---
+    if ($addDockerFlag -eq "yes") {
+        $dockerSupported = @("fastapi", "django", "streamlit")
+        if ($dockerSupported -notcontains $techKey) {
+            Write-Warn "Docker opt-in is available for: fastapi, django, streamlit. Tech '$techKey' is not supported (GUI apps). Skipping Docker files."
+        }
+        else {
+            # copy common docker files
+            Copy-ExtrasFolder -ExtrasRoot $paths.ExtrasRoot -ExtrasSubfolder "docker\common" -DestinationProjectPath $destProject
+            # copy tech-specific docker files
+            Copy-ExtrasFolder -ExtrasRoot $paths.ExtrasRoot -ExtrasSubfolder ("docker\" + $techKey) -DestinationProjectPath $destProject
+            Write-Info "Docker files added (opt-in)."
+        }
+    }
+    else {
+        Write-Info "Skipping Docker opt-in."
     }
 
     # --- Paso 4: Open in VS Code (optional) ---

@@ -133,3 +133,97 @@ Si el comando `code` no está disponible, muestra warning y no falla.
 - VS Code
 
 `uv` es opcional.
+
+
+### Docker (opt-in)
+
+You can optionally generate Docker files for containerized local runs.
+
+- Supported (opt-in): `fastapi`, `django`, `streamlit`
+- Not supported: `tkinter`, `qt` (GUI apps)
+
+If enabled, the starter copies:
+- `.dockerignore`
+- `Dockerfile`
+- `docker-compose.yml`
+- `DOCKER.md`
+
+Usage (inside the generated project):
+```bash
+docker compose up --build
+
+
+
+---
+
+# 5) Cómo probar (sin Docker instalado también)
+
+## Prueba 1: copiar Docker files
+En el wizard:
+- Tech: `fastapi`
+- AddDocker: `yes`
+- CreateVenv: `no`
+- InstallDeps: `no`
+
+✅ Esperado en `projects/<name>/`:
+- `.dockerignore`
+- `DOCKER.md`
+- `Dockerfile`
+- `docker-compose.yml`
+
+## Prueba 2: tech no soportado (tkinter/qt)
+- Tech: `tkinter`
+- AddDocker: `yes`
+
+✅ Esperado:
+- warning claro
+- no copia docker files
+- el script termina OK
+
+---
+
+#! Nueva estructura
+
+python-project-starter/
+├── starter/
+│   ├── .vscode/
+│   │   └── tasks.json          # Wizard VS Code
+│   └── scripts/
+│       ├── new_project.ps1     # Orquestador principal
+│       └── lib/                # Módulos PowerShell
+│           ├── paths.ps1
+│           ├── config.ps1
+│           ├── templates.ps1
+│           ├── venv.ps1
+│           ├── uv.ps1
+│           ├── deps.ps1
+│           └── extras.ps1
+├── templates/
+│   └── python_project_structures/
+│       ├── fastapi/
+│       ├── django/
+│       ├── tkinter/
+│       ├── streamlit/
+│       └── qt/
+├── templates_extras/
+│   ├── common/                 # Ruff, pyproject, editorconfig
+│   ├── tests/                  # pytest skeleton
+│   └── docker/
+│       ├── common/
+│       ├── fastapi/
+│       ├── django/
+│       └── streamlit/
+├── projects/                   # output (no versionado)
+└── README.md
+
+
+# 6) Commit + push + merge
+
+## Commit
+```bash
+git status
+git add starter/.vscode/tasks.json starter/scripts/new_project.ps1 templates_extras/docker README.md
+git commit -m "feat: docker opt-in templates for fastapi, django and streamlit"
+git push -u origin feature/docker-opt-in
+
+
