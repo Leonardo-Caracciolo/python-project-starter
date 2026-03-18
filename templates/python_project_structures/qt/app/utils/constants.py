@@ -1,0 +1,2 @@
+APP_NAME = "My Qt App"
+APP_VERSION = "0.1.0"

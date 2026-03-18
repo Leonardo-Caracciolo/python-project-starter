@@ -221,7 +221,7 @@ try {
     # --- Docker opt-in (copy-only) ---
     if ($addDockerFlag -eq "yes") {
         $dockerSupported = @("fastapi", "django", "streamlit")
-        if ($dockerSupported -notcontains $techKey) {
+        if ($dockerSupported -notcontains $techKey) {Q
             Write-Warn "Docker opt-in is available for: fastapi, django, streamlit. Tech '$techKey' is not supported (GUI apps). Skipping Docker files."
         }
         else {
